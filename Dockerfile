@@ -13,7 +13,9 @@ COPY --from=vendor /app/vendor ./vendor
 RUN npm run build
 
 FROM dunglas/frankenphp:1-php8.4
-RUN install-php-extensions gd pdo_sqlite intl opcache
+RUN install-php-extensions gd pdo_sqlite intl opcache \
+    && apt-get update && apt-get install -y --no-install-recommends libcap2-bin \
+    && setcap -r /usr/local/bin/frankenphp && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 COPY . .
