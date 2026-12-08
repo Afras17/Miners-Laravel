@@ -1,7 +1,7 @@
 # 0003. Miners with owner only pool URL changes and an insert only audit log
 
 **Date**: 2026-12-08
-**Status**: Proposed
+**Status**: In Progress
 **Scope**: row 5, Miners (and the `miners`/`audit_logs` part of row 3, Data model) ([scope](../scope/scope.md))
 
 ## Summary

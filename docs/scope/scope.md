@@ -17,7 +17,7 @@ _Test first rule (Assumed, see below): in every slice, write the failing feature
 | 2 | Coding standards & tooling | Foundation | planned |
 | 3 | Data model | Foundation | planned |
 | 4 | Sign up, log in, and TOTP 2FA | Slice 1 | in-progress |
-| 5 | Miners: add and change own pool URL | Slice 2 | planned |
+| 5 | Miners: add and change own pool URL | Slice 2 | in-progress |
 | 6 | Hardened profile picture upload | Slice 3 | planned |
 | 7 | Required feature tests (brief proofs) | Slice 4 | planned |
 | 8 | Code review write up (Part 2) | Deliverables | planned |
@@ -57,7 +57,7 @@ spec [0002](../specs/0002-auth-totp-2fa.md) (Proposed)
 A signed in user adds a miner and changes the pool URL of their own miners only. This is the core of the brief and where most of the grading weight sits.
 **Done when:** a user can add a miner and list only their own; changing another user's miner is refused (403 or 404) and changes nothing; pool URLs that do not start with `stratum+tcp://` or `stratum+ssl://` are rejected; the pool change endpoint is rate limited per user; every successful pool change writes one audit entry with user, time, old value, new value, and IP; only allowed fields can be mass assigned.
 - [ ] Design it (spec): `/architect miners: add and change own pool URL`
-spec [0003](../specs/0003-miners-own-pool-changes.md) (Proposed)
+spec [0003](../specs/0003-miners-own-pool-changes.md) (In Progress) · code in `app/Http/Controllers/MinerController.php`, `tests/Feature/MinerTest.php`
 
 ## Slice 3: Profile picture
 
