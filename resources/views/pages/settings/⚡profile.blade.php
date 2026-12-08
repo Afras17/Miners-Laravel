@@ -122,6 +122,29 @@ new #[Title('Profile settings')] class extends Component {
             </div>
         </form>
 
+        {{-- Plain HTTP form (not Livewire): AvatarController validates, redraws and stores privately. --}}
+        <form method="POST" action="{{ route('avatar.store') }}" enctype="multipart/form-data" class="my-6 w-full space-y-4">
+            @csrf
+
+            <flux:heading size="sm">{{ __('Profile picture') }}</flux:heading>
+
+            @if (auth()->user()->avatar_path)
+                <img src="{{ route('avatar.show') }}" alt="{{ __('Your profile picture') }}" class="size-20 rounded-full object-cover" />
+            @endif
+
+            <input type="file" name="avatar" accept="image/jpeg,image/png,image/webp" required class="block text-sm" />
+
+            @if (session('errors')?->has('avatar'))
+                <flux:text class="text-sm !text-red-600">{{ session('errors')->first('avatar') }}</flux:text>
+            @endif
+
+            @if (session('status') === 'avatar-updated')
+                <flux:text class="text-sm !text-green-600">{{ __('Profile picture updated.') }}</flux:text>
+            @endif
+
+            <flux:button type="submit" data-test="upload-avatar-button">{{ __('Upload') }}</flux:button>
+        </form>
+
         @if ($this->showDeleteUser)
             <livewire:pages::settings.delete-user-form />
         @endif

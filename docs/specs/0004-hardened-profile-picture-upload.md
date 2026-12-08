@@ -1,7 +1,7 @@
 # 0004. Hardened profile picture upload
 
 **Date**: 2026-12-08
-**Status**: Proposed
+**Status**: In Progress
 **Scope**: row 6, Hardened profile picture upload (and `users.avatar_path` for row 3, Data model) ([scope](../scope/scope.md))
 
 ## Summary

@@ -18,7 +18,7 @@ _Test first rule (Assumed, see below): in every slice, write the failing feature
 | 3 | Data model | Foundation | planned |
 | 4 | Sign up, log in, and TOTP 2FA | Slice 1 | in-progress |
 | 5 | Miners: add and change own pool URL | Slice 2 | in-progress |
-| 6 | Hardened profile picture upload | Slice 3 | planned |
+| 6 | Hardened profile picture upload | Slice 3 | in-progress |
 | 7 | Required feature tests (brief proofs) | Slice 4 | planned |
 | 8 | Code review write up (Part 2) | Deliverables | planned |
 | 9 | Deploy and backup README (Part 3) | Deliverables | planned |
@@ -61,11 +61,11 @@ spec [0003](../specs/0003-miners-own-pool-changes.md) (In Progress) · code in `
 
 ## Slice 3: Profile picture
 
-### 6. Hardened profile picture upload · needs a decision
+### 6. Hardened profile picture upload · in-progress
 Profile picture upload where a PHP file renamed to `.jpg` can never run, shown clearly in code.
 **Done when:** only real images within size limits are accepted (content checked, not the extension); accepted images are re encoded so any hidden payload is destroyed; files get a random server chosen name and live outside the web root; they are served through the app with a safe content type and `nosniff`; a PHP payload named `.jpg` is rejected or neutralised, proven by a feature test.
 - [ ] Design it (spec): `/architect hardened profile picture upload`
-spec [0004](../specs/0004-hardened-profile-picture-upload.md) (Proposed)
+spec [0004](../specs/0004-hardened-profile-picture-upload.md) (In Progress) · code in `app/Http/Controllers/AvatarController.php`, `app/Services/AvatarProcessor.php`, `app/Http/Requests/UpdateAvatarRequest.php`, `tests/Feature/AvatarUploadTest.php`
 
 ## Slice 4: Brief proofs
 
