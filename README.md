@@ -4,9 +4,21 @@ A small Laravel app where a signed in user manages their own mining machines. Yo
 
 Laravel 13, because Laravel 11 is out of security support. The brief allows 11 or newer.
 
+## What the app does
+
+- **Accounts:** register, log in, log out, reset a forgotten password. The reset message is the same whether or not the email exists.
+- **Two-factor login (TOTP):** turn it on with a QR code and any authenticator app, confirm it with a code, then log in with a 6-digit code. Eight single-use recovery codes are available. The 2FA settings need your password again.
+- **Miners:** add machines (name, IP, pool URL, worker) and see only your own. Change a miner's pool from its row, with the error shown next to that row if the URL is invalid.
+- **Pool safety:** only `stratum+tcp://` or `stratum+ssl://` URLs; 10 changes a minute per user; every change recorded (who, when, old, new, IP) in a log that can't be edited or deleted.
+- **Dashboard:** your miner count, pool-change count and the last five changes.
+- **Profile:** name, email, theme, a profile picture (JPEG, PNG or WebP up to 2 MB, always redrawn as a clean JPEG), and account deletion.
+- **Hardened by default:** a CSP with nonces, HSTS on HTTPS, anti-framing, trusted hosts, a secure session cookie in production, other sessions logged out on password change, rate limits on login, 2FA, registration and uploads, and a separate security log.
+
+Every endpoint, with access rules and status codes: **[docs/ROUTES.md](docs/ROUTES.md)**. It is a web app, not a JSON API.
+
 ## Requirements
 
-- PHP 8.3+ with the `gd` and `pdo_sqlite` extensions (I developed on 8.4)
+- PHP 8.4+ with the `gd` and `pdo_sqlite` extensions (the locked Symfony 8 packages need 8.4)
 - Composer
 - Node 20+
 
@@ -36,7 +48,7 @@ Then open the app, register, and go to **Miners**. 2FA is under **Settings → S
 ## Tests and checks
 
 ```bash
-./vendor/bin/pest                                # 154 tests (Feature + Security suites)
+./vendor/bin/pest                                # 156 tests (Feature + Security suites)
 ./vendor/bin/pint --test                         # code style
 ./vendor/bin/phpstan analyse --memory-limit=1G   # level 7; the default memory limit crashes
 ```
