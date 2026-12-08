@@ -311,6 +311,7 @@ new #[Title('Security settings')] class extends Component {
         @endif
     </x-pages::settings.layout>
 
+    @if ($canManagePasskeys)
     <flux:modal
         name="delete-passkey-modal"
         class="max-w-md md:min-w-md"
@@ -341,4 +342,5 @@ new #[Title('Security settings')] class extends Component {
             </div>
         </div>
     </flux:modal>
+    @endif
 </section>

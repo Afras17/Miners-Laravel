@@ -184,3 +184,17 @@ it('rate limits avatar uploads to 10 per minute per user', function () {
         ->post(route('avatar.store'), ['avatar' => UploadedFile::fake()->image('b.jpg', 50, 50)])
         ->assertSessionHasNoErrors();
 });
+
+// Browser finding: a file over PHP's upload_max_filesize never reaches the size rule,
+// so the user saw the vague "The avatar failed to upload."
+it('explains the size limit when php rejects an oversized upload', function () {
+    $user = User::factory()->create();
+    $tmp = tempnam(sys_get_temp_dir(), 'big');
+    file_put_contents($tmp, '');
+    $file = new UploadedFile($tmp, 'big.jpg', 'image/jpeg', UPLOAD_ERR_INI_SIZE, true);
+
+    $this->actingAs($user)
+        ->from('/settings/profile')
+        ->post(route('avatar.store'), ['avatar' => $file])
+        ->assertSessionHasErrors(['avatar' => 'The picture must be 2 MB or smaller.']);
+});

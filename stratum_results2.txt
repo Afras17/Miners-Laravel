@@ -1,0 +1,17 @@
+query	UNKNOWN(502)	http://host.docker.internal:8004/miners/4/pool
+internal 127.0.0.1	ACCEPTED	http://host.docker.internal:8004/miners/4/pool
+internal 169.254.169.254	ACCEPTED	http://host.docker.internal:8004/miners/4/pool
+internal localhost	ACCEPTED	http://host.docker.internal:8004/miners/4/pool
+internal [::1]	ACCEPTED	http://host.docker.internal:8004/miners/4/pool
+internal 10.0.0.1	ACCEPTED	http://host.docker.internal:8004/miners/4/pool
+uppercase scheme	REJECTED	http://host.docker.internal:8004/miners/4/pool
+port zero	REJECTED	http://host.docker.internal:8004/miners/4/pool
+port too high	REJECTED	http://host.docker.internal:8004/miners/4/pool
+no port	REJECTED	http://host.docker.internal:8004/miners/4/pool
+no host	REJECTED	http://host.docker.internal:8004/miners/4/pool
+trailing backslash	REJECTED	http://host.docker.internal:8004/miners/4/pool
+signed port	REJECTED	http://host.docker.internal:8004/miners/4/pool
+trailing dot host	REJECTED	http://host.docker.internal:8004/miners/4/pool
+ipv4 octet over 255	REJECTED	http://host.docker.internal:8004/miners/4/pool
+bare number host	REJECTED	http://host.docker.internal:8004/miners/4/pool
+ssl scheme valid	ACCEPTED	http://host.docker.internal:8004/miners/4/pool

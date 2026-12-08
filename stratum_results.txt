@@ -1,0 +1,27 @@
+VALID baseline	ACCEPTED	http://host.docker.internal:8004/miners/4/pool
+CRLF literal	REJECTED	http://host.docker.internal:8004/miners/4/pool
+CRLF encoded %0d%0a	REJECTED	http://host.docker.internal:8004/miners/4/pool
+javascript: scheme	REJECTED	http://host.docker.internal:8004/miners/4/pool
+gopher://127.0.0.1:6379	REJECTED	http://host.docker.internal:8004/miners/4/pool
+http://169.254.169.254:80	REJECTED	http://host.docker.internal:8004/miners/4/pool
+NUL byte	REJECTED	http://host.docker.internal:8004/miners/4/pool
+fragment	REJECTED	http://host.docker.internal:8004/miners/4/pool
+credentials	REJECTED	http://host.docker.internal:8004/miners/4/pool
+path	REJECTED	http://host.docker.internal:8004/miners/4/pool
+query	UNKNOWN(429)	http://host.docker.internal:8004/miners/4/pool
+internal 127.0.0.1	UNKNOWN(429)	http://host.docker.internal:8004/miners/4/pool
+internal 169.254.169.254	UNKNOWN(429)	http://host.docker.internal:8004/miners/4/pool
+internal localhost	UNKNOWN(429)	http://host.docker.internal:8004/miners/4/pool
+internal [::1]	UNKNOWN(429)	http://host.docker.internal:8004/miners/4/pool
+internal 10.0.0.1	UNKNOWN(429)	http://host.docker.internal:8004/miners/4/pool
+uppercase scheme	UNKNOWN(429)	http://host.docker.internal:8004/miners/4/pool
+port zero	UNKNOWN(429)	http://host.docker.internal:8004/miners/4/pool
+port too high	UNKNOWN(429)	http://host.docker.internal:8004/miners/4/pool
+no port	UNKNOWN(429)	http://host.docker.internal:8004/miners/4/pool
+no host	UNKNOWN(429)	http://host.docker.internal:8004/miners/4/pool
+trailing backslash	UNKNOWN(429)	http://host.docker.internal:8004/miners/4/pool
+signed port	UNKNOWN(429)	http://host.docker.internal:8004/miners/4/pool
+trailing dot host	UNKNOWN(429)	http://host.docker.internal:8004/miners/4/pool
+ipv4 octet over 255	UNKNOWN(429)	http://host.docker.internal:8004/miners/4/pool
+bare number host	UNKNOWN(429)	http://host.docker.internal:8004/miners/4/pool
+ssl scheme valid	UNKNOWN(429)	http://host.docker.internal:8004/miners/4/pool

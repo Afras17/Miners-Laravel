@@ -34,4 +34,18 @@ class UpdateAvatarRequest extends FormRequest
             ],
         ];
     }
+
+    /**
+     * A file over PHP's upload_max_filesize fails the "uploaded" check before the
+     * size rule runs, so give that case the same plain message.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'avatar.uploaded' => 'The picture must be 2 MB or smaller.',
+            'avatar.max' => 'The picture must be 2 MB or smaller.',
+        ];
+    }
 }
