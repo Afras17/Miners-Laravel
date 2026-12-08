@@ -50,6 +50,22 @@ server {
 }
 ```
 
+**Catch-all for unknown hosts** (`/etc/nginx/sites-available/00-default`; security finding #45). A request whose `Host` is not `$DOMAIN` never reaches PHP. The app also rejects it (`trustHosts` in `bootstrap/app.php` answers 400), and reset links are always built from `APP_URL`:
+
+```nginx
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    listen 443 ssl default_server;
+    listen [::]:443 ssl default_server;
+    server_name _;
+    ssl_reject_handshake on;   # nginx 1.19.4+: no certificate needed for the catch-all
+    return 444;                # close the connection without a response
+}
+```
+
+The app sends CSP, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `nosniff`, and HSTS on HTTPS requests (`App\Http\Middleware\SecurityHeaders`), and the session cookie is `Secure` by default when `APP_ENV=production`. Also set `expose_php = Off` in `/etc/php/8.4/fpm/php.ini`.
+
 **Firewall and TLS:**
 
 ```sh

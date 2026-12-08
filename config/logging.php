@@ -73,6 +73,16 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // Auth and 2FA events (App\Listeners\LogSecurityEvent). Owner and group read only.
+        'security' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/security.log'),
+            'level' => 'info',
+            'max_files' => env('LOG_SECURITY_DAYS', 90),
+            'permission' => 0640,
+            'replace_placeholders' => true,
+        ],
+
         'monthly' => [
             'driver' => 'monthly',
             'path' => storage_path('logs/laravel.log'),
