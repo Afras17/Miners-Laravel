@@ -1,41 +1,38 @@
 <?php
 
-namespace Tests\Feature\Auth;
+use App\Models\User;
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Fortify\Features;
-use Tests\TestCase;
+it('renders the registration screen', function () {
+    $this->get(route('register'))->assertOk();
+});
 
-class RegistrationTest extends TestCase
-{
-    use RefreshDatabase;
+it('registers a new user and logs them in', function () {
+    $response = $this->post('/register', [
+        'name' => 'John Doe',
+        'email' => 'test@example.com',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+    ]);
 
-    protected function setUp(): void
-    {
-        parent::setUp();
+    $response->assertSessionHasNoErrors()
+        ->assertRedirect(route('dashboard', absolute: false));
 
-        $this->skipUnlessFortifyHas(Features::registration());
-    }
+    $this->assertAuthenticated();
+    expect(User::where('email', 'test@example.com')->exists())->toBeTrue();
 
-    public function test_registration_screen_can_be_rendered(): void
-    {
-        $response = $this->get(route('register'));
+    // AC-1: they land on the dashboard, with no email verification gate.
+    $this->get(route('dashboard'))->assertOk();
+});
 
-        $response->assertOk();
-    }
+it('rejects registration with an email that is already taken', function () {
+    User::factory()->create(['email' => 'taken@example.com']);
 
-    public function test_new_users_can_register(): void
-    {
-        $response = $this->post(route('register.store'), [
-            'name' => 'John Doe',
-            'email' => 'test@example.com',
-            'password' => 'password',
-            'password_confirmation' => 'password',
-        ]);
+    $this->post('/register', [
+        'name' => 'Jane Doe',
+        'email' => 'taken@example.com',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+    ])->assertSessionHasErrors('email');
 
-        $response->assertSessionHasNoErrors()
-            ->assertRedirect(route('dashboard', absolute: false));
-
-        $this->assertAuthenticated();
-    }
-}
+    $this->assertGuest();
+});

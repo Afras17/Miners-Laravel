@@ -16,7 +16,7 @@ _Test first rule (Assumed, see below): in every slice, write the failing feature
 | 1 | Stack & architecture | Foundation | planned |
 | 2 | Coding standards & tooling | Foundation | planned |
 | 3 | Data model | Foundation | planned |
-| 4 | Sign up, log in, and TOTP 2FA | Slice 1 | planned |
+| 4 | Sign up, log in, and TOTP 2FA | Slice 1 | in-progress |
 | 5 | Miners: add and change own pool URL | Slice 2 | planned |
 | 6 | Hardened profile picture upload | Slice 3 | planned |
 | 7 | Required feature tests (brief proofs) | Slice 4 | planned |
