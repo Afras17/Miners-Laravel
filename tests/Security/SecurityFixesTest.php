@@ -234,3 +234,13 @@ it('#38 logs logout and 2FA changes', function (string $message, Closure $fire) 
 it('X1 renders the reset page with an empty email for email[]', function () {
     $this->get('/reset-password/token?email[]=a')->assertOk()->assertDontSee('Array');
 });
+
+// Strix finding: /register reveals "email has already been taken" and had no throttle,
+// so the enumeration was unlimited. Registration attempts are now capped per IP.
+it('rate limits registration attempts per ip', function () {
+    foreach (range(1, 5) as $i) {
+        $this->post('/register', ['email' => "probe{$i}@example.test"])->assertStatus(302);
+    }
+
+    $this->post('/register', ['email' => 'probe6@example.test'])->assertStatus(429);
+});

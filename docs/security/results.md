@@ -66,3 +66,18 @@ Tools: nuclei (13 info findings, all missing headers/cookie flags), composer aud
 - Not in the checklist, RISK-ACCEPTED: changing the email on `/settings/profile` needs no password confirmation, and email verification is off by design, so a hijacked session can redirect password resets to the attacker. The fix, if wanted, is `password.confirm` on the profile email change.
 - Hardening after this run: `POST /settings/avatar` is now limited to 10 a minute per user (`throttle:avatar-uploads`, defined beside `pool-updates`; test `rate limits avatar uploads to 10 per minute per user`). Fortify passkeys are turned off (`config/fortify.php`): they were out of scope and untested, and the login and confirm password pages no longer show the passkey buttons.
 - The live tests used one throwaway user in `database/database.sqlite` (deleted afterwards). `storage/logs/laravel.log` now holds the probe reset mails and two 500 traces from this run.
+
+## Independent AI pentest: Strix (usestrix/strix 1.7.0)
+
+Second opinion from an autonomous pentest agent, run 2026-12-08 in `standard` mode against a production-mode copy of the app (`APP_ENV=production APP_DEBUG=false`) plus the source tree, with two throwaway users so it could attempt cross-user access.
+
+**Coverage:** 37 attack surfaces reviewed: 24 no issue, 10 ruled out, 1 not applicable, 1 follow-up, 1 finding. Areas: IDOR on miners and avatars, list scoping, mass assignment, CSRF on every form, SQLi (forms and pagination), stored XSS, the stratum URL rule (CRLF, `javascript:`, SSRF-style hosts), uploads (PHP-in-JPG, polyglot, SVG, oversize, EXIF stripping, MIME sniffing, direct storage access), login and logout session handling, password-reset enumeration, rate limits (login, pool changes, `X-Forwarded-For` bypass), and security headers and CSP.
+
+| Finding | Severity | Status |
+|---|---|---|
+| `/register` says "The email has already been taken", so an attacker can check whether an email has an account. There was no registration throttle, so this could run at scale. | Medium | **Mitigated.** `POST /register` is now limited to 5 a minute per IP (test: `rate limits registration attempts per ip`; live: 302×5, then 429). The message itself stays: hiding it needs a verify-by-email sign-up flow, which is out of scope. **RISK-ACCEPTED.** |
+
+**Strix gaps, and how they are covered:**
+- 2FA challenge throttle: not tested live by Strix because its test users had no 2FA. Covered by `TwoFactorAuthenticationTest` (429 after 5 bad codes) and by the browser walkthrough.
+- Information disclosure: Strix recorded no entry. Covered by checklist items 36, 37 and 41 above (no stack traces, no `/_ignition`, `/telescope`, `/.env` or `/.git`).
+- Stratum agent stopped early: its area is covered by a separate Strix entry and by `HardeningProbesTest` P18.

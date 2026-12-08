@@ -12,6 +12,7 @@ use Illuminate\Contracts\Auth\CanResetPassword;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
@@ -40,6 +41,23 @@ class FortifyServiceProvider extends ServiceProvider
         $this->configureRateLimiting();
         $this->configurePasswordConfirmation();
         $this->configurePasswordResetLinks();
+        $this->throttleRegistration();
+    }
+
+    /**
+     * Fortify has no limiter option for /register, and its "email has already been
+     * taken" error tells who has an account. Cap attempts per IP so that check
+     * cannot be run at scale. Attached once all routes are registered.
+     */
+    private function throttleRegistration(): void
+    {
+        RateLimiter::for('registration', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
+
+        $this->app->booted(function (): void {
+            $routes = Route::getRoutes();
+            $routes->refreshNameLookups();
+            $routes->getByName('register.store')?->middleware('throttle:registration');
+        });
     }
 
     /**
