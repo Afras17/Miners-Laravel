@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Throwable;
 
 class AvatarController extends Controller
 {
@@ -22,8 +23,15 @@ class AvatarController extends Controller
         /** @var UploadedFile $file */
         $file = $request->validated('avatar');
 
-        // avatar_path is not fillable; only this line ever sets it.
-        $user->forceFill(['avatar_path' => $processor->store($file)])->save();
+        $new = $processor->store($file);
+
+        try {
+            // avatar_path is not fillable; only this line ever sets it.
+            $user->forceFill(['avatar_path' => $new])->save();
+        } catch (Throwable $e) {
+            Storage::disk('local')->delete($new); // no orphan file on disk
+            throw $e;
+        }
 
         if ($old !== null) {
             Storage::disk('local')->delete($old); // only after the new one is saved

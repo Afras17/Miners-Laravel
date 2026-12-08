@@ -3,6 +3,9 @@
 use App\Models\AuditLog;
 use App\Models\Miner;
 use App\Models\User;
+use App\Policies\MinerPolicy;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 
 const VALID_POOL = 'stratum+tcp://pool.example.com:3333';
 const NEW_POOL = 'stratum+ssl://eu.pool.example.com:4444';
@@ -46,6 +49,22 @@ it('lists only the signed in user\'s miners, escaped', function () {
         ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false)
         ->assertDontSee('<script>alert(1)</script>', false)
         ->assertDontSee('Someone elses rig');
+});
+
+// AC-3
+it('paginates own miners 25 per page and never shows anyone else\'s', function () {
+    $user = User::factory()->create();
+    Miner::factory()->for($user)->count(26)->sequence(fn ($seq) => ['name' => 'Own rig '.$seq->index])->create();
+    Miner::factory()->count(3)->sequence(fn ($seq) => ['name' => 'Foreign rig '.$seq->index])->create();
+
+    $ownOnly = fn (int $count) => fn ($miners) => $miners->count() === $count
+        && $miners->total() === 26
+        && $miners->every(fn ($m) => $m->user_id === $user->id);
+
+    $this->actingAs($user)->get('/miners')
+        ->assertOk()->assertViewHas('miners', $ownOnly(25))->assertDontSee('Foreign rig');
+    $this->actingAs($user)->get('/miners?page=2')
+        ->assertOk()->assertViewHas('miners', $ownOnly(1))->assertDontSee('Foreign rig');
 });
 
 // AC-5, AC-9
@@ -167,6 +186,12 @@ it('rejects pool URLs that are not a real stratum address', function (string $ur
     'bad host chars' => 'stratum+tcp://pool_example!.com:3333',
     'javascript' => 'javascript:alert(1)//stratum+tcp://a.b:1',
     'too long' => 'stratum+tcp://'.str_repeat('a.', 120).'com:3333',
+    // parse_url() accepted these; the anchored regex on the raw string does not.
+    'trailing backslash' => 'stratum+tcp://p.com:3333\\',
+    'signed port' => 'stratum+tcp://p.com:+3333',
+    'trailing dot host' => 'stratum+tcp://host.:1',
+    'ipv4 octets over 255' => 'stratum+tcp://999.999.999.999:1',
+    'bare number host' => 'stratum+tcp://1:1',
 ]);
 
 // AC-6
@@ -235,4 +260,26 @@ it('keeps audit rows insert only', function () {
     expect(fn () => $log->update(['new_value' => 'stratum+tcp://x.example.com:1']))->toThrow(LogicException::class)
         ->and(fn () => $log->delete())->toThrow(LogicException::class)
         ->and($log->fresh()->new_value)->toBe(NEW_POOL);
+});
+
+// AC-11: the database itself refuses, so query builder writes (no model events) fail too.
+it('blocks audit row updates and deletes at the database level', function () {
+    $log = AuditLog::create([
+        'user_id' => 1, 'miner_id' => 1, 'old_value' => VALID_POOL,
+        'new_value' => NEW_POOL, 'ip_address' => '127.0.0.1',
+    ]);
+
+    expect(fn () => AuditLog::whereKey($log->id)->update(['new_value' => 'forged']))->toThrow(QueryException::class)
+        ->and(fn () => AuditLog::whereKey($log->id)->delete())->toThrow(QueryException::class)
+        ->and(fn () => DB::table('audit_logs')->delete())->toThrow(QueryException::class)
+        ->and($log->fresh()->new_value)->toBe(NEW_POOL);
+});
+
+// A driver may hand back user_id as a string; the owner must still pass the strict check.
+it('lets the owner through the policy when user_id comes back as a string', function () {
+    $user = User::factory()->create();
+    $miner = Miner::factory()->for($user)->create();
+    $miner->setRawAttributes(['user_id' => (string) $user->id] + $miner->getAttributes());
+
+    expect((new MinerPolicy)->update($user, $miner))->toBeTrue();
 });

@@ -40,6 +40,22 @@ it('rejects php behind a fake jpeg header', function () {
     expect(Storage::disk('local')->allFiles())->toBeEmpty();
 });
 
+// AC-9: passes every validation rule (finfo says jpeg, getimagesize reads the
+// header) but has no image data, so only the GD decode in AvatarProcessor stops it.
+it('rejects a jpeg that GD cannot decode with a clear message', function () {
+    $source = UploadedFile::fake()->image('a.jpg', 100, 100);
+    $real = file_get_contents($source->getRealPath());
+    $headerOnly = substr($real, 0, strpos($real, "\xFF\xDA")); // cut before the scan data
+    $file = UploadedFile::fake()->createWithContent('a.jpg', $headerOnly);
+
+    $this->actingAs($this->user)
+        ->post(route('avatar.store'), ['avatar' => $file])
+        ->assertSessionHasErrors(['avatar' => 'The file could not be read as an image. Please upload a different JPG, PNG or WebP.']);
+
+    expect(Storage::disk('local')->allFiles())->toBeEmpty()
+        ->and($this->user->fresh()->avatar_path)->toBeNull();
+});
+
 // AC-3, AC-4, AC-5
 it('neutralises a polyglot image with appended php', function () {
     $file = polyglotJpeg();
@@ -107,7 +123,14 @@ it('never serves another user\'s avatar', function () {
     $other = User::factory()->create();
 
     $this->actingAs($other)->get(route('avatar.show'))->assertNotFound();
-    $this->actingAs($other)->get(route('avatar.show', ['user' => $this->user->id]))->assertNotFound();
+
+    // Once the other user has a picture, asking for the first user's still returns their own.
+    $this->actingAs($other)->post(route('avatar.store'), ['avatar' => UploadedFile::fake()->image('b.jpg', 50, 80)]);
+    $response = $this->actingAs($other)->get(route('avatar.show', ['user' => $this->user->id]))->assertOk();
+
+    expect(file_get_contents($response->baseResponse->getFile()->getPathname()))
+        ->toBe(Storage::disk('local')->get($other->fresh()->avatar_path))
+        ->not->toBe(Storage::disk('local')->get($this->user->fresh()->avatar_path));
 });
 
 // AC-8
@@ -119,6 +142,17 @@ it('deletes the old avatar on replace', function () {
 
     Storage::disk('local')->assertMissing($old);
     expect(Storage::disk('local')->allFiles('avatars'))->toHaveCount(1);
+});
+
+// AC-8: no orphan file when saving the user fails after the new file is written
+it('deletes the new file when saving the user fails', function () {
+    User::saving(fn () => throw new RuntimeException('db down'));
+
+    $this->actingAs($this->user)
+        ->post(route('avatar.store'), ['avatar' => UploadedFile::fake()->image('a.jpg')])
+        ->assertServerError();
+
+    expect(Storage::disk('local')->allFiles())->toBeEmpty();
 });
 
 // AC-7

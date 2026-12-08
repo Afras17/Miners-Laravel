@@ -31,6 +31,14 @@ class Miner extends Model
     protected $fillable = ['name', 'ip_address', 'pool_url', 'worker'];
 
     /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return ['user_id' => 'integer']; // MinerPolicy compares with ===
+    }
+
+    /**
      * @return BelongsTo<User, $this>
      */
     public function user(): BelongsTo

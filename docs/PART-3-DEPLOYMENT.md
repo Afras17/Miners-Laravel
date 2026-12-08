@@ -7,7 +7,7 @@
 - **PHP.** Ubuntu 24.04 ships PHP 8.3, so I'd install PHP 8.4 FPM from `ppa:ondrej/php`, with the `sqlite3`, `gd` (avatars), `mbstring`, `xml`, `curl`, `intl` and `zip` extensions. Node 22 is only needed to build the frontend assets.
 - **Web server.** nginx serves `public/`. Only `public/index.php` is passed to PHP-FPM. Any other `.php` path returns 404, and dotfiles are denied, so even a file someone manages to upload can never run.
 - **SSL.** certbot's nginx plugin gets a free Let's Encrypt certificate and redirects HTTP to HTTPS. The packaged timer renews it.
-- **Permissions.** The code belongs to `deploy` and `www-data` can only read it. `www-data` can write to just `storage/`, `bootstrap/cache/` and the SQLite file, which lives outside the code tree in `/var/lib/mm-miners/`. `.env` is `0640 deploy:www-data`. Avatars stay on the private disk and never go under `public/`.
+- **Permissions.** The code belongs to `deploy` and `www-data` can only read it. `www-data` can write to just `storage/`, `bootstrap/cache/` and the SQLite file, which lives outside the code tree in `/var/lib/mm-miners/`. `.env` is `0640 deploy:www-data` and sets `SESSION_SECURE_COOKIE=true` (session cookie only over HTTPS). Avatars stay on the private disk and never go under `public/`.
 - **Deploy steps.** `git pull`, `composer install --no-dev`, build the assets, run `artisan migrate --force` and `artisan optimize` as `www-data`, then reload PHP-FPM. The app queues nothing and schedules nothing, so it needs no queue worker and no cron.
 
 ## Backups the web server can't read or delete

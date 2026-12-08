@@ -13,6 +13,16 @@ class StratumUrl implements ValidationRule
 {
     private const SCHEMES = ['stratum+tcp://', 'stratum+ssl://'];
 
+    /**
+     * The whole raw string: scheme, one host (hostname, IPv4 with octets 0 to
+     * 255, or [IPv6]) and a port 1 to 65535. parse_url() alone is too lenient.
+     */
+    private const PATTERN = '/^stratum\+(tcp|ssl):\/\/'
+        .'(?:(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?'  // hostname, last label not numeric
+        .'|(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)'  // IPv4
+        .'|\[[0-9a-f:.]+\])'  // IPv6, checked properly in validHost()
+        .':(?:6553[0-5]|655[0-2]\d|65[0-4]\d\d|6[0-4]\d{3}|[1-5]\d{4}|[1-9]\d{0,3})\z/i';
+
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         if (! $this->passes($value)) {
@@ -27,6 +37,10 @@ class StratumUrl implements ValidationRule
         }
 
         if (! str_starts_with($value, self::SCHEMES[0]) && ! str_starts_with($value, self::SCHEMES[1])) {
+            return false;
+        }
+
+        if (preg_match(self::PATTERN, $value) !== 1) {
             return false;
         }
 

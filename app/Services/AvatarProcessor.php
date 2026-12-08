@@ -24,7 +24,7 @@ final class AvatarProcessor
             // Only decoded pixels survive: appended bytes, comments and EXIF are gone.
             $jpeg = $image->scaleDown(512, 512)->encodeUsingFormat(Format::JPEG, quality: 85)->toString();
         } catch (Throwable) {
-            throw ValidationException::withMessages(['avatar' => __('The file is not a valid image.')]);
+            throw ValidationException::withMessages(['avatar' => __('The file could not be read as an image. Please upload a different JPG, PNG or WebP.')]);
         }
 
         $path = 'avatars/'.Str::uuid7().'.jpg';     // client name and extension never used

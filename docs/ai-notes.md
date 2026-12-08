@@ -21,3 +21,11 @@
    - The spec's polyglot test was checked by mutation: storing the raw uploaded bytes makes it fail, so it really proves the redraw.
    - Settings routes in the kit use `verified` (appearance, security), but the kit's `settings/profile` is `auth` only, and AGENTS.md says app routes never use `verified`. The avatar routes went in `routes/web.php`'s `auth` group as the spec says, so there was no conflict to resolve.
    - Build plan step 9 (nginx block in the README, AC-10) cannot land yet: the repo has no `README.md`. Left for spec 0005.
+
+7. **Review fixes (2026-12-08).** Wrong assumptions found while fixing the 2026-12-08 review and security audit.
+   - Spec 0002 said there is no email verification and `verified` is a no op. Truth: `User implements MustVerifyEmail` and Fortify's `emailVerification()` was on, so `routes/settings.php` still sent unverified users away from `/settings/security` (2FA). The earlier fix only dropped `verified` from `routes/web.php`. Caught by the review; reproduced with `User::factory()->unverified()` getting a 302. Fix: removed `MustVerifyEmail`, the Fortify feature, the `verified` middleware, the verify email view, the kit's verification test and the profile page's resend link.
+   - The build said `AuditLog` rows were insert only. Truth: only model events guarded them; `AuditLog::whereKey($id)->update()` and query builder `delete()` skip events and succeeded. Fix: SQLite (and MySQL) `BEFORE UPDATE/DELETE` triggers.
+   - `StratumUrl` trusted `parse_url()`. Truth: it accepts `:3333\`, `:+3333`, `host.`, `999.999.999.999` and `1` as a host. Fix: an anchored regex on the raw string.
+   - The GD decode fallback was thought unreachable over HTTP (item 6). Truth: a JPEG cut before its scan data (`FF DA`) passes `finfo` and `getimagesize()` but GD cannot decode it, so the catch is reachable; a test now drives it.
+   - Two tests could not fail: `avatar.show?user=` (no such parameter, and the other user had no avatar, so 404 either way) and `AvatarDiskTest` (read config only). Proved by breaking the code after rewriting them: reading `?user=` and writing to the `public` disk each turn them red.
+   - First AC-3 pagination test counted `Own rig ` in the HTML and got 50 for 25 rows (each name renders twice). Switched to asserting the paginator.
