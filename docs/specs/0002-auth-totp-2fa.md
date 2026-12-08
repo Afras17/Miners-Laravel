@@ -1,7 +1,7 @@
 # 0002. Sign up, log in, and TOTP 2FA from the starter kit's Fortify setup
 
 **Date**: 2026-12-08
-**Status**: In Progress
+**Status**: Accepted
 **Scope**: row 4, Sign up, log in, and TOTP 2FA ([scope](../scope/scope.md))
 
 ## Summary

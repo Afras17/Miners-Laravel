@@ -1,7 +1,7 @@
 # 0001. Laravel 13 monolith with the Livewire starter kit
 
 **Date**: 2026-12-08
-**Status**: Proposed
+**Status**: Accepted
 **Scope**: row 1, Stack & architecture ([scope](../../scope/scope.md))
 
 ## Summary

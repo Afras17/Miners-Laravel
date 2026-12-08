@@ -162,7 +162,7 @@ it('rejects pool URLs that are not a real stratum address', function (string $ur
     $miner = Miner::factory()->for($user)->create(['pool_url' => VALID_POOL]);
 
     $this->actingAs($user)->patch("/miners/{$miner->id}/pool", ['pool_url' => $url])
-        ->assertSessionHasErrors('pool_url');
+        ->assertSessionHasErrorsIn("pool-{$miner->id}", 'pool_url');
 
     expect($miner->fresh()->pool_url)->toBe(VALID_POOL)
         ->and(AuditLog::count())->toBe(0);
@@ -282,4 +282,26 @@ it('lets the owner through the policy when user_id comes back as a string', func
     $miner->setRawAttributes(['user_id' => (string) $user->id] + $miner->getAttributes());
 
     expect((new MinerPolicy)->update($user, $miner))->toBeTrue();
+});
+
+// UI: a bad pool change must report under that miner's row, not under the "Add a miner" form
+it('puts pool change errors in a per-miner error bag', function () {
+    $user = User::factory()->create();
+    $miner = Miner::factory()->for($user)->create(['pool_url' => VALID_POOL]);
+
+    $this->actingAs($user)
+        ->from('/miners')
+        ->patch("/miners/{$miner->id}/pool", ['pool_url' => 'http://bad.example.com'])
+        ->assertSessionHasErrorsIn("pool-{$miner->id}", 'pool_url')
+        ->assertSessionDoesntHaveErrors('pool_url');
+});
+
+it('shows the pool change error on the miners page', function () {
+    $user = User::factory()->create();
+    $miner = Miner::factory()->for($user)->create(['pool_url' => VALID_POOL]);
+
+    $this->actingAs($user)->from('/miners')
+        ->patch("/miners/{$miner->id}/pool", ['pool_url' => 'http://bad.example.com']);
+
+    $this->get('/miners')->assertSee('The pool URL must look like', false);
 });

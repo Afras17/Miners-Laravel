@@ -37,37 +37,59 @@ Both methods trust the request completely: who is asking, which record, what the
 
 ## Fixed version
 
-This mirrors the code in `app/`, built from specs 0003 and 0004. Routes sit in the `auth` group; the pool route also has `throttle:pool-updates`.
+This is the code in `app/` now (specs 0003 and 0004), trimmed of comments and `@var` lines. Routes sit in the `auth` group; the pool route also has `throttle:pool-updates`.
 
 ```php
 // routes/web.php
-Route::middleware('auth')->group(function () {
-    Route::patch('/miners/{miner}/pool', [MinerController::class, 'updatePool'])
-        ->middleware('throttle:pool-updates')->name('miners.pool.update');
-    Route::post('/settings/avatar', [AvatarController::class, 'store'])->name('avatar.store');
-    Route::get('/settings/avatar', [AvatarController::class, 'show'])->name('avatar.show');
+Route::middleware(['auth'])->group(function () {
+    Route::patch('miners/{miner}/pool', [MinerController::class, 'updatePool'])
+        ->middleware('throttle:pool-updates')
+        ->name('miners.pool.update');
+    Route::post('settings/avatar', [AvatarController::class, 'store'])->name('avatar.store');
+    Route::get('settings/avatar', [AvatarController::class, 'show'])->name('avatar.show');
 });
 
 // AppServiceProvider::boot()
-RateLimiter::for('pool-updates', fn (Request $request) =>
-    Limit::perMinute(10)->by((string) $request->user()?->id ?: $request->ip()));
+RateLimiter::for('pool-updates', fn (Request $request): Limit => Limit::perMinute(10)
+    ->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip())));
+
+// UpdateMinerPoolRequest: Laravel runs authorize() before rules(), so a
+// non-owner gets 403 even when the pool URL is invalid.
+public function authorize(): bool
+{
+    return $this->user()?->can('update', $this->route('miner')) ?? false;  // MinerPolicy
+}
+
+public function rules(): array
+{
+    return ['pool_url' => ['required', 'string', new StratumUrl]];  // only key, so `worker` etc. are dropped
+}
+
+// MinerPolicy
+public function update(User $user, Miner $miner): bool
+{
+    return $user->id === $miner->user_id;
+}
 
 // MinerController
 public function updatePool(UpdateMinerPoolRequest $request, Miner $miner): RedirectResponse
 {
-    Gate::authorize('update', $miner);           // MinerPolicy: $user->id === $miner->user_id, else 403
-    $new = $request->validated('pool_url');      // the only rule key, so `worker` etc. are dropped
+    $user = $request->user();
+    $new = $request->validated('pool_url');
 
-    DB::transaction(function () use ($request, $miner, $new) {
-        $miner = Miner::whereKey($miner->id)->lockForUpdate()->firstOrFail();
-        $old = $miner->pool_url;
+    DB::transaction(function () use ($request, $user, $miner, $new): void {
+        $locked = Miner::whereKey($miner->id)->lockForUpdate()->firstOrFail();
+        $old = $locked->pool_url;
+
         if ($old === $new) {
             return;                              // not a change, nothing to log
         }
-        $miner->update(['pool_url' => $new]);
-        AuditLog::create([                       // insert-only model; update/delete throw
-            'user_id' => $request->user()->id,
-            'miner_id' => $miner->id,
+
+        $locked->update(['pool_url' => $new]);
+
+        AuditLog::create([                       // insert only: model events + DB triggers
+            'user_id' => $user->id,
+            'miner_id' => $locked->id,
             'old_value' => $old,
             'new_value' => $new,
             'ip_address' => $request->ip(),
@@ -77,27 +99,40 @@ public function updatePool(UpdateMinerPoolRequest $request, Miner $miner): Redir
     return to_route('miners.index')->with('status', 'Pool URL updated.');
 }
 
-// UpdateMinerPoolRequest::rules()
-return ['pool_url' => ['required', 'string', new StratumUrl]];
-// StratumUrl: <= 255 chars, no whitespace, starts with stratum+tcp:// or stratum+ssl://,
-// parse_url gives host + port 1-65535, no user/pass/path/query/fragment,
-// host is a hostname, IPv4, or bracketed IPv6.
+// StratumUrl: <= 255 chars, no whitespace or control chars, then an anchored
+// regex over the whole raw string: stratum+(tcp|ssl)://, one host (hostname,
+// IPv4 with octets 0-255, or [IPv6]) and a port 1-65535, nothing after it.
+// parse_url() is a second check (no user/pass/path/query/fragment, port >= 1),
+// and the host goes through filter_var. parse_url() alone let through
+// `:3333\`, `:+3333`, `host.` and `999.999.999.999`.
 
 // UpdateAvatarRequest::rules()
-return ['avatar' => ['required', File::image()     // content sniffed; SVG excluded
-    ->types(['jpg', 'jpeg', 'png', 'webp'])
-    ->max(2 * 1024)                                 // KB
-    ->dimensions(Rule::dimensions()->maxWidth(4000)->maxHeight(4000))]];
+return [
+    'avatar' => [
+        'required',
+        File::image()                                     // SVG excluded unless allowSvg
+            ->types(['jpg', 'jpeg', 'png', 'webp'])       // checks content, not the extension
+            ->max(2 * 1024)                               // KB
+            ->dimensions(Rule::dimensions()->maxWidth(4000)->maxHeight(4000)),
+    ],
+];
 
 // AvatarController
 public function store(UpdateAvatarRequest $request, AvatarProcessor $processor): RedirectResponse
 {
     $user = $request->user();
     $old = $user->avatar_path;
+    $new = $processor->store($request->validated('avatar'));
 
-    $user->forceFill(['avatar_path' => $processor->store($request->validated('avatar'))])->save();
-    if ($old) {
-        Storage::disk('local')->delete($old);       // only after the new one is saved
+    try {
+        $user->forceFill(['avatar_path' => $new])->save();  // avatar_path is not fillable
+    } catch (Throwable $e) {
+        Storage::disk('local')->delete($new);               // no orphan file on disk
+        throw $e;
+    }
+
+    if ($old !== null) {
+        Storage::disk('local')->delete($old);               // only after the new one is saved
     }
 
     return back()->with('status', 'avatar-updated');
@@ -105,26 +140,29 @@ public function store(UpdateAvatarRequest $request, AvatarProcessor $processor):
 
 public function show(Request $request): BinaryFileResponse
 {
-    $path = $request->user()->avatar_path;          // no id in the URL: own picture only
-    abort_unless($path && Storage::disk('local')->exists($path), 404);
+    $path = $request->user()->avatar_path;                  // no id in the URL: own picture only
+    abort_unless($path !== null && Storage::disk('local')->exists($path), 404);
 
     return response()->file(Storage::disk('local')->path($path), [
         'Content-Type' => 'image/jpeg',
         'X-Content-Type-Options' => 'nosniff',
+        'Content-Disposition' => 'inline; filename="avatar.jpg"',
         'Cache-Control' => 'private, max-age=0',
     ]);
 }
 
 // AvatarProcessor::store()
 try {
-    $image = ImageManager::usingDriver(Driver::class)->decode($file->getRealPath());
-} catch (\Throwable) {
-    throw ValidationException::withMessages(['avatar' => 'The file is not a valid image.']);
+    $image = ImageManager::usingDriver(Driver::class)->decodePath($file->getRealPath());
+    $jpeg = $image->scaleDown(512, 512)->encodeUsingFormat(Format::JPEG, quality: 85)->toString();
+} catch (Throwable) {
+    throw ValidationException::withMessages(['avatar' => __('The file could not be read as an image. Please upload a different JPG, PNG or WebP.')]);
 }
-$jpeg = (string) $image->scaleDown(512, 512)->encodeUsingFormat(Format::JPEG, quality: 85);
-$path = 'avatars/'.Str::uuid7().'.jpg';              // server-chosen name, client name ignored
-Storage::disk('local')->put($path, $jpeg);           // storage/app/private, outside public/
+
+$path = 'avatars/'.Str::uuid7().'.jpg';     // client name and extension never used
+Storage::disk('local')->put($path, $jpeg);  // storage/app/private, outside public/
+
 return $path;
 ```
 
-Why it holds: the policy gives 403 to non-owners and route binding gives 404; only the validated `pool_url` is ever written; the change and its audit row commit together. For avatars, content is checked, then the image is redrawn so only pixels survive (a polyglot loses its payload), the name is ours, the file lives outside the web root, and it is served with a fixed type. As a server-level backstop, nginx only passes `public/index.php` to PHP-FPM (see the README).
+Why it holds: ownership is checked in the form request before validation, so a non-owner always gets 403 and never sees error messages; route binding gives 404 for a missing id; only the validated `pool_url` is ever written; the change and its audit row commit together, and the database itself refuses updates and deletes on `audit_logs`. For avatars, content is checked, then the image is redrawn so only pixels survive (a polyglot loses its payload), the name is ours, the file lives outside the web root, and it is served with a fixed type and `nosniff`. As a server level backstop, nginx only passes `public/index.php` to PHP-FPM (see [Part 3](PART-3-DEPLOYMENT.md)).

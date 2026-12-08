@@ -1,7 +1,7 @@
 # 0005. Ubuntu deploy with encrypted, immutable off box backups
 
 **Date**: 2026-12-08
-**Status**: Proposed
+**Status**: Accepted
 **Scope**: row 9, Deploy and backup README (Part 3) ([scope](../../scope/scope.md))
 
 ## Summary

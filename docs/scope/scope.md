@@ -13,84 +13,84 @@ _Test first rule (Assumed, see below): in every slice, write the failing feature
 
 | # | Feature | Phase | Status |
 |---|---------|-------|--------|
-| 1 | Stack & architecture | Foundation | planned |
-| 2 | Coding standards & tooling | Foundation | planned |
-| 3 | Data model | Foundation | planned |
-| 4 | Sign up, log in, and TOTP 2FA | Slice 1 | in-progress |
-| 5 | Miners: add and change own pool URL | Slice 2 | in-progress |
-| 6 | Hardened profile picture upload | Slice 3 | in-progress |
-| 7 | Required feature tests (brief proofs) | Slice 4 | planned |
-| 8 | Code review write up (Part 2) | Deliverables | planned |
-| 9 | Deploy and backup README (Part 3) | Deliverables | planned |
-| 10 | AI workflow README (Part 4) | Deliverables | planned |
+| 1 | Stack & architecture | Foundation | done |
+| 2 | Coding standards & tooling | Foundation | done |
+| 3 | Data model | Foundation | done |
+| 4 | Sign up, log in, and TOTP 2FA | Slice 1 | done |
+| 5 | Miners: add and change own pool URL | Slice 2 | done |
+| 6 | Hardened profile picture upload | Slice 3 | done |
+| 7 | Required feature tests (brief proofs) | Slice 4 | done |
+| 8 | Code review write up (Part 2) | Deliverables | done |
+| 9 | Deploy and backup README (Part 3) | Deliverables | done |
+| 10 | AI workflow README (Part 4) | Deliverables | done |
 
 ## Foundations
 
-### 1. Stack & architecture · needs a decision
+### 1. Stack & architecture · done
 Decide the stack inside the brief's limit (Laravel 11 or newer) and scaffold a runnable skeleton with its starter auth, so every later slice builds on real structure.
 **Done when:** the stack and version choice is recorded in a spec (with the reason for the version), and the empty app boots, migrates, and runs its default test suite green.
-- [ ] Decide the stack (spec): `/architect stack & architecture`
-spec [0001](../specs/0001-laravel-livewire-stack/index.md) (Proposed)
+- [x] Decide the stack (spec): `/architect stack & architecture`
+spec [0001](../specs/0001-laravel-livewire-stack/index.md) (Accepted)
 
-### 2. Coding standards & tooling
+### 2. Coding standards & tooling · done
 Capture conventions and the test and format tooling from the real scaffolded project, so all later code follows one style.
 **Done when:** root `AGENTS.md` reflects the real stack and commands, and format and test commands run clean.
-- [ ] Capture conventions + tooling choices: `/audit`
+- [x] Capture conventions + tooling choices: `/audit`
 
-### 3. Data model · needs a decision
+### 3. Data model · done
 The three things the app stores: users (with 2FA secrets and an avatar reference), miners owned by a user, and an insert only audit log of pool changes.
 **Done when:** migrations create users, miners (name, IP address, pool URL, worker name, owner), and pool change audit entries (user, time, old value, new value, IP), with ownership enforced by a foreign key.
-- [ ] Design it (spec): `/architect data model`
-spec [0003](../specs/0003-miners-own-pool-changes.md) (`miners`, `audit_logs`) · [0004](../specs/0004-hardened-profile-picture-upload.md) (`users.avatar_path`) · [0002](../specs/0002-auth-totp-2fa.md) (kit `users` 2FA columns) (Proposed)
+- [x] Design it (spec): `/architect data model`
+spec [0003](../specs/0003-miners-own-pool-changes.md) (`miners`, `audit_logs`) · [0004](../specs/0004-hardened-profile-picture-upload.md) (`users.avatar_path`) · [0002](../specs/0002-auth-totp-2fa.md) (kit `users` 2FA columns) (Accepted)
 
 ## Slice 1: Sign up, log in, and 2FA
 
-### 4. Sign up, log in, and TOTP 2FA · needs a decision
+### 4. Sign up, log in, and TOTP 2FA · done
 Real registration and login, plus TOTP two factor auth with confirmation and recovery codes. This slice is the walking skeleton: a real user reaches a real, protected page.
 **Done when:** a user can register, log in, enable 2FA by confirming a code, and must pass the 2FA challenge on next login; guests are redirected away from protected pages; a feature test covers each of these.
-- [ ] Design it (spec): `/architect sign up, log in, and TOTP 2FA`
-spec [0002](../specs/0002-auth-totp-2fa.md) (Proposed)
+- [x] Design it (spec): `/architect sign up, log in, and TOTP 2FA`
+spec [0002](../specs/0002-auth-totp-2fa.md) (Accepted)
 
 ## Slice 2: Miners
 
-### 5. Miners: add and change own pool URL · needs a decision
+### 5. Miners: add and change own pool URL · done
 A signed in user adds a miner and changes the pool URL of their own miners only. This is the core of the brief and where most of the grading weight sits.
 **Done when:** a user can add a miner and list only their own; changing another user's miner is refused (403 or 404) and changes nothing; pool URLs that do not start with `stratum+tcp://` or `stratum+ssl://` are rejected; the pool change endpoint is rate limited per user; every successful pool change writes one audit entry with user, time, old value, new value, and IP; only allowed fields can be mass assigned.
-- [ ] Design it (spec): `/architect miners: add and change own pool URL`
-spec [0003](../specs/0003-miners-own-pool-changes.md) (In Progress) · code in `app/Http/Controllers/MinerController.php`, `tests/Feature/MinerTest.php`
+- [x] Design it (spec): `/architect miners: add and change own pool URL`
+spec [0003](../specs/0003-miners-own-pool-changes.md) (Accepted) · code in `app/Http/Controllers/MinerController.php`, `tests/Feature/MinerTest.php`
 
 ## Slice 3: Profile picture
 
-### 6. Hardened profile picture upload · in-progress
+### 6. Hardened profile picture upload · done
 Profile picture upload where a PHP file renamed to `.jpg` can never run, shown clearly in code.
 **Done when:** only real images within size limits are accepted (content checked, not the extension); accepted images are re encoded so any hidden payload is destroyed; files get a random server chosen name and live outside the web root; they are served through the app with a safe content type and `nosniff`; a PHP payload named `.jpg` is rejected or neutralised, proven by a feature test.
-- [ ] Design it (spec): `/architect hardened profile picture upload`
-spec [0004](../specs/0004-hardened-profile-picture-upload.md) (In Progress) · code in `app/Http/Controllers/AvatarController.php`, `app/Services/AvatarProcessor.php`, `app/Http/Requests/UpdateAvatarRequest.php`, `tests/Feature/AvatarUploadTest.php`
+- [x] Design it (spec): `/architect hardened profile picture upload`
+spec [0004](../specs/0004-hardened-profile-picture-upload.md) (Accepted) · code in `app/Http/Controllers/AvatarController.php`, `app/Services/AvatarProcessor.php`, `app/Http/Requests/UpdateAvatarRequest.php`, `tests/Feature/AvatarUploadTest.php`
 
 ## Slice 4: Brief proofs
 
-### 7. Required feature tests (brief proofs)
+### 7. Required feature tests (brief proofs) · done
 Confirm the two proofs the brief asks for by name exist, are clearly named, and pass. They are written test first inside rows 5 and 6; this row is the final check, not new code.
 **Done when:** the suite contains a clearly named test proving a user cannot change another user's miner, and one proving a fake image is rejected or neutralised, and the whole suite passes.
-- [ ] Confirm and close: `/test required feature tests`
+- [x] Confirm and close: `/test required feature tests`
 
 ## Deliverables
 
-### 8. Code review write up (Part 2)
+### 8. Code review write up (Part 2) · done
 List every problem in the brief's `updatePool` and `avatar` snippets and give a fixed version that matches how rows 5 and 6 were built.
 **Done when:** a doc lists each issue (missing auth and ownership check, null miner, no validation, mass field write, no audit log, no rate limit, unsafe client file name, upload into the public folder, no type or size checks, and the rest found on review) with a fixed version of both methods.
-- [ ] Write it: `/develop code review write up`
+- [x] Write it: `/develop code review write up`
 
-### 9. Deploy and backup README (Part 3) · needs a decision
+### 9. Deploy and backup README (Part 3) · done
 Half a page on deploying to a fresh Ubuntu server and on backups that someone with web server access cannot read or delete.
 **Done when:** the README covers web server, PHP, SSL, and firewall setup, plus a backup design where backups are encrypted, pushed by a separate identity, and stored write only or immutable off the box, so web server access cannot read or delete them.
-- [ ] Design it (spec): `/architect deploy and backup README`
-spec [0005](../specs/0005-deploy-backup-design/index.md) (Proposed)
+- [x] Design it (spec): `/architect deploy and backup README`
+spec [0005](../specs/0005-deploy-backup-design/index.md) (Accepted)
 
-### 10. AI workflow README (Part 4)
+### 10. AI workflow README (Part 4) · done
 A short README section on the AI tool used, one real example where the AI got something wrong, and how it was caught.
 **Done when:** the section names the tool, gives one real, specific mistake from this build, and says how it was caught (test, review, or docs check). Write it last, from real events in the build.
-- [ ] Write it: `/develop AI workflow README`
+- [x] Write it: `/develop AI workflow README`
 
 ## Deferred
 Nothing. The brief is the whole scope; no extra features are planned (keep it simple on purpose).

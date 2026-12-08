@@ -13,10 +13,11 @@
             <flux:heading size="lg" level="2" class="mb-4">{{ __('Add a miner') }}</flux:heading>
 
             <form method="POST" action="{{ route('miners.store') }}" class="grid gap-4 md:grid-cols-2">
+                <input type="hidden" name="_form" value="store">
                 @csrf
                 <flux:input name="name" :label="__('Name')" :value="old('name')" maxlength="100" required />
                 <flux:input name="ip_address" :label="__('IP address')" :value="old('ip_address')" maxlength="45" placeholder="192.168.1.50" required />
-                <flux:input name="pool_url" :label="__('Pool URL')" :value="old('pool_url')" maxlength="255" placeholder="stratum+tcp://pool.example.com:3333" required />
+                <flux:input name="pool_url" :label="__('Pool URL')" :value="old('_form') === 'store' ? old('pool_url') : ''" maxlength="255" placeholder="stratum+tcp://pool.example.com:3333" required />
                 <flux:input name="worker" :label="__('Worker name')" :value="old('worker')" maxlength="100" placeholder="account.rig01" required />
                 <div class="md:col-span-2">
                     <flux:button type="submit" variant="primary">{{ __('Add miner') }}</flux:button>
@@ -46,12 +47,20 @@
                                 <flux:table.cell>{{ $miner->worker }}</flux:table.cell>
                                 <flux:table.cell>{{ $miner->pool_url }}</flux:table.cell>
                                 <flux:table.cell>
+                                    @php($poolError = $errors->getBag('pool-'.$miner->id)->first('pool_url'))
                                     <form method="POST" action="{{ route('miners.pool.update', $miner) }}" class="flex items-center gap-2">
                                         @csrf
                                         @method('PATCH')
-                                        <flux:input name="pool_url" size="sm" :value="$miner->pool_url" maxlength="255" required :aria-label="__('New pool URL for :name', ['name' => $miner->name])" />
+                                        {{-- Plain input: flux:input would also turn red on the "Add a miner" form's pool_url error. --}}
+                                        <input type="text" name="pool_url" value="{{ $poolError ? old('pool_url') : $miner->pool_url }}" maxlength="255" required
+                                            aria-label="{{ __('New pool URL for :name', ['name' => $miner->name]) }}"
+                                            @if ($poolError) aria-invalid="true" @endif
+                                            class="h-8 w-64 rounded-md border px-2 text-sm bg-white dark:bg-white/10 {{ $poolError ? 'border-red-500' : 'border-zinc-200 dark:border-white/10' }}">
                                         <flux:button type="submit" size="sm">{{ __('Save') }}</flux:button>
                                     </form>
+                                    @if ($poolError)
+                                        <flux:text class="mt-1 text-sm !text-red-500">{{ $poolError }}</flux:text>
+                                    @endif
                                 </flux:table.cell>
                             </flux:table.row>
                         @endforeach
