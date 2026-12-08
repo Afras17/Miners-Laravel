@@ -1,0 +1,15 @@
+.git
+.env
+.env.*
+!.env.example
+node_modules
+vendor
+public/build
+public/hot
+storage/logs/*
+storage/framework/*/*
+storage/app/private/*
+database/*.sqlite
+strix_runs
+tests
+.claude/vendor

@@ -1,0 +1,13 @@
+# Render Blueprint: free web service built from the Dockerfile.
+# Free instances have no disk, so the SQLite data resets on each deploy or restart (demo only).
+services:
+  - type: web
+    name: mm-miners
+    runtime: docker
+    plan: free
+    autoDeploy: true
+    envVars:
+      - key: APP_NAME
+        value: MM Miners
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
