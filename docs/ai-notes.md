@@ -1,0 +1,4 @@
+# AI mistakes caught during the build (raw notes for README Part 4)
+
+1. **Starter kit version / test runner (2026-12-08).** The research agent reported the Laravel starter kits "ship Pest". `composer create-project laravel/livewire-starter-kit` (Packagist stable) actually installed Laravel **12.75** with Volt and no Fortify; the GitHub `main` branch is Laravel 13 + Fortify but ships **PHPUnit 12**, not Pest. Caught by running `php artisan --version` and reading `composer.json` right after scaffolding instead of trusting the plan. Fix: created from `dev-main`, added Pest 4 explicitly.
+2. **PHP version.** Homebrew installed PHP 8.6; Laravel 13 allows it (`^8.3`) but the framework emits `spl_object_hash()` deprecation warnings on every command. Caught from the scaffold output; switched local dev to PHP 8.4 (matches deploy spec).
