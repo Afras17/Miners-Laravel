@@ -22,7 +22,8 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
-          php-version: '8.3'
+          php-version: '8.4'
+          extensions: gd, sqlite3, pdo_sqlite
           tools: composer:v2
           coverage: none
 
@@ -33,6 +34,11 @@ jobs:
 
       - name: Setup Application
         run: composer setup
+
+      - name: Audit dependencies
+        run: |
+          composer audit
+          npm audit --omit=dev
 
       - name: Run CI Checks
         run: composer ci:check
