@@ -56,17 +56,17 @@ You use the starter kit only for what it ships (auth, 2FA, settings pages, layou
 
 No repositories, no actions folder, no DTOs, no events. Pool change logic stays in the controller inside one `DB::transaction`, since it is three lines.
 
-**Another user's miner gets 403, through the policy (Assumed).** Why: a policy makes ownership an explicit, named rule (`Gate::authorize('update', $miner)`) that the Part 2 fix can show in one line, and with sequential ids a 404 would hide nothing real. The miner list itself is always read through `$request->user()->miners()`, so other users' miners are never shown.
+**Another user's miner gets 403, through the policy (Assumed).** Why: a policy makes ownership an explicit, named rule (checked in `UpdateMinerPoolRequest::authorize()`, which runs before validation) that the Part 2 fix can show in one line, and with sequential ids a 404 would hide nothing real. The miner list itself is always read through `$request->user()->miners()`, so other users' miners are never shown.
 
 **Rate limits (Assumed).**
 
 | Limiter | Limit | Key | Defined in |
 |---|---|---|---|
 | `pool-updates` on `PATCH /miners/{miner}/pool` | 10 per minute | user id | `AppServiceProvider::boot()` via `RateLimiter::for()`, applied as `throttle:pool-updates` |
-| `login` | 5 per minute | email plus IP | the kit's Fortify setup, unchanged |
-| `two-factor` | 5 per minute | the pending login session id | the kit's Fortify setup, unchanged |
+| `login` | 5 per minute | email plus IP | the kit's Fortify setup; its throttle response now also fires `Lockout` for the security log |
+| `two-factor` | 5 per minute | the pending login session id | the kit's Fortify setup; its throttle response now also fires `Lockout` for the security log |
 
-Nothing else is rate limited; the brief names only the pool endpoint.
+Added after the build: `avatar-uploads` on `POST /settings/avatar`, 10 per minute per user, defined beside `pool-updates`. Nothing else is rate limited by the app.
 
 **Audit log is insert only (Assumed).** `AuditLog` has no `updated_at`, and its `booted()` hook throws on `updating` and `deleting`. A row is written in the same transaction as the pool change, with user, old value, new value, `$request->ip()` and the created time. Columns are settled in spec 0003 (scope row 3 has no spec of its own).
 
@@ -112,10 +112,10 @@ You were unavailable, so each of these was decided from the brief and research n
 ## Follow-up
 
 - [x] Linked on scope row 1.
-- [ ] Confirm or change the Assumed decisions above, then tick scope row 1's decision box.
+- [x] Assumed decisions accepted; scope row 1's decision box is ticked.
 - [ ] Run the cross check (`Another model` recommended for a Beta foundation spec) before building.
-- [ ] Agent Skills and MCP servers for Laravel 13, Livewire 4, Fortify and Pest were not searched; Laravel Boost would give the agent version accurate docs if you want it.
-- [ ] `laravel-security` conventions are not yet in root `AGENTS.md`; they apply to every file and belong under its `## Rules` (row 2, `/audit`, owns that file).
+- [x] Laravel Boost's security guidelines were added as the `laravel-security` skill.
+- [x] `laravel-security` conventions are in root `AGENTS.md` `## Rules`.
 - [x] Data model (scope row 3) is split across specs, no separate data model spec: `users` 2FA columns in 0002 (kit migration), `miners` and `audit_logs` in 0003, `users.avatar_path` in 0004.
 
 ## Rationale

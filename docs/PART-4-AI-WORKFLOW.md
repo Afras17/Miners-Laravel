@@ -9,6 +9,20 @@ Claude Code running Claude Opus, driven by skills checked into `.claude/skills/`
 - **Laravel Boost's `laravel-security` rules:** mass assignment, authorization, uploads, rate limits.
 - **Two review subagents** (`.claude/agents/`): `code-reviewer` and `security-auditor`, run against the finished build.
 
+The project context the agent reads is `AGENTS.md` (with a one line `CLAUDE.md` pointer) and `design.md`, all checked in.
+
+### Where the skills come from
+
+None of these were written for this project; they are copies, kept so the workflow can be read and rerun. Licenses are the upstream ones.
+
+| In this repo | Source | Notes |
+|---|---|---|
+| `.claude/skills/{scope,architect,audit,develop,check,test,debug,document,sync}` | JS Mastery skills, https://github.com/JavaScript-Mastery-Pro/skills (`@jsmastery/skills` 2.0.0, MIT) | unmodified |
+| `.claude/skills/sp-*` | obra/superpowers, https://github.com/obra/superpowers (`brainstorming`, `test-driven-development`, `verification-before-completion`, `writing-plans`) | unmodified, renamed with an `sp-` prefix |
+| `.claude/agents/code-reviewer.md` | obra/superpowers, `requesting-code-review/code-reviewer.md` | unmodified |
+| `.claude/skills/laravel-security/rules.md` | Laravel Boost guidelines, https://github.com/laravel/boost (`laravel-security` and `testing-security`) | the two files joined into one |
+| `.claude/agents/security-auditor.md` | wshobson/agents, https://github.com/wshobson/agents (`comprehensive-review` security auditor) | unmodified |
+
 ## Process
 
 - The brief became a scope (`docs/scope/scope.md`) and one spec per slice (`docs/specs/`), each with acceptance criteria and the tests that prove them.

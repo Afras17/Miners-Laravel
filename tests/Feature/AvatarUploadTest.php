@@ -168,3 +168,19 @@ it('shows the upload form on the profile settings page', function () {
         ->assertSee('action="'.route('avatar.store').'"', false)
         ->assertSee('enctype="multipart/form-data"', false);
 });
+
+it('rate limits avatar uploads to 10 per minute per user', function () {
+    foreach (range(1, 10) as $i) {
+        $this->actingAs($this->user)
+            ->post(route('avatar.store'), ['avatar' => UploadedFile::fake()->image("a{$i}.jpg", 50, 50)])
+            ->assertSessionHasNoErrors();
+    }
+
+    $this->actingAs($this->user)
+        ->post(route('avatar.store'), ['avatar' => UploadedFile::fake()->image('a11.jpg', 50, 50)])
+        ->assertTooManyRequests();
+
+    $this->actingAs(User::factory()->create())
+        ->post(route('avatar.store'), ['avatar' => UploadedFile::fake()->image('b.jpg', 50, 50)])
+        ->assertSessionHasNoErrors();
+});

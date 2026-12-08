@@ -217,16 +217,16 @@ Tracer Bullet: this slice is the thread itself (a real user through a real login
 - `$request->ip()` in the login limiter key is only right behind a proxy once trusted proxies are set (spec 0001 already notes this).
 
 **Neutral**:
-- Password reset and email verification stay as the kit ships them, with mail on the log driver; nothing here tests them beyond the kit's own tests.
+- Password reset stays as the kit ships it, with mail on the log driver. Email verification was removed after the build (the kit did ship it, and it blocked `/settings/security`; see `docs/ai-notes.md` item 7 and `tests/Feature/NoEmailVerificationTest.php`).
 - Fortify's internal names (`Fortify::currentEncrypter()`, `replaceRecoveryCode()`, route names) can shift between versions; check them against the installed version when writing the tests.
 
 ## Follow-up
 
-- [ ] Confirm or change the Assumed decisions below.
+- [x] Assumed decisions accepted.
 - [ ] Run the cross check (`Another model` recommended at the Beta tier) before building.
 - [x] Linked on scope row 4.
-- [ ] After you accept, tick scope row 4's decision box and add the build milestones.
-- [ ] Part 3 README: mention that `APP_KEY` must be backed up separately, since it decrypts every 2FA secret.
+- [x] Scope row 4's decision box is ticked.
+- [x] Part 3: the encrypted backup includes `.env`, because `APP_KEY` decrypts every 2FA secret.
 
 ## Assumed decisions (made for you, please review)
 

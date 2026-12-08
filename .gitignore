@@ -8,6 +8,8 @@
 /storage/pail
 /vendor
 .env
+.env.*
+!.env.example
 .env.backup
 .env.production
 .phpactor.json
@@ -24,7 +26,9 @@ yarn-error.log
 /.zed
 /.agents
 /.amp
-/.claude
+/.claude/*
+!/.claude/agents/
+!/.claude/skills/
 /.codex
 /.cursor
 /.factory
@@ -33,9 +37,11 @@ yarn-error.log
 /.kiro
 /.pi
 /.mcp.json
-/AGENTS.md
-/CLAUDE.md
 /boost.json
 /opencode.json
 /opencode.jsonc
 /.claude/vendor
+/.claude/settings.local.json
+strix_runs/
+/.source-aware/
+/*.py

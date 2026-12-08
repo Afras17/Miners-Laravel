@@ -40,7 +40,7 @@ Constraints from spec 0001 (in force): Laravel 13, plain controllers with form r
 
 ### Option 1: Plain controller + form requests + policy + model hook audit row in `DB::transaction` (recommended)
 
-`MinerController::updatePool` calls `Gate::authorize`, takes `$request->validated()`, and inside one transaction updates `pool_url` and inserts an `AuditLog`. The audit model refuses updates and deletes in its `booted()` hook.
+`UpdateMinerPoolRequest::authorize()` checks `MinerPolicy@update` (before the rules run), `MinerController::updatePool` takes `$request->validated()`, and inside one transaction updates `pool_url` and inserts an `AuditLog`. The audit model refuses updates and deletes in its `booted()` hook.
 
 **Pros**: every graded rule sits in one named file; matches spec 0001 and mirrors the Part 2 fix line for line; plain HTTP tests.
 **Cons**: the audit write lives in the controller, so a future second writer of `pool_url` must remember to log too.
@@ -113,7 +113,7 @@ Models:
 | `/miners` (`miners.store`) | POST | `name`:string (req, max 100), `ip_address`:string (req, `ip`), `pool_url`:string (req, `StratumUrl`), `worker`:string (req, max 100, `regex:/^[A-Za-z0-9._-]+$/`) | 302 to `miners.index`, flash `status` | `auth` | 302 back with errors (422 for JSON) |
 | `/miners/{miner}/pool` (`miners.pool.update`) | PATCH | `pool_url`:string (req, `StratumUrl`) | 302 to `miners.index`, flash `status` | `auth`, `throttle:pool-updates`, `MinerPolicy@update` | 403 not owner, 404 no such miner, 422 invalid URL, 429 limit |
 
-Middleware order on the pool route: `['auth', 'throttle:pool-updates']`; the controller calls `Gate::authorize('update', $miner)` first thing. (**Assumed**: a refused 403 still counts toward the limit, which slows id guessing.) No `verified` middleware: spec 0002 has no email verification, so every app route uses `auth` only.
+Middleware order on the pool route: `['auth', 'throttle:pool-updates']`; `UpdateMinerPoolRequest::authorize()` checks the policy before validation, so a non owner gets 403 even with an invalid URL. (**Assumed**: a refused 403 still counts toward the limit, which slows id guessing.) No `verified` middleware: spec 0002 has no email verification, so every app route uses `auth` only.
 
 `StratumUrl` (`app/Rules/StratumUrl.php`, `ValidationRule`), one rule shared by store and pool update. It fails unless all hold:
 1. value is a string, at most 255 characters, no whitespace or control characters;
@@ -133,7 +133,7 @@ Pool update (the whole controller method, the fixed version Part 2 points at):
 ```php
 public function updatePool(UpdateMinerPoolRequest $request, Miner $miner): RedirectResponse
 {
-    Gate::authorize('update', $miner);
+    // ownership already checked in UpdateMinerPoolRequest::authorize()
     $new = $request->validated('pool_url');
 
     DB::transaction(function () use ($request, $miner, $new) {
@@ -183,7 +183,7 @@ public function updatePool(UpdateMinerPoolRequest $request, Miner $miner): Redir
 
 **Security model**:
 - Authenticated users only. Each user reads and writes only their own miners: list scoped through the relation, change guarded by `MinerPolicy@update` (403). No admin role.
-- Validation is not authorization: the policy runs before validation results are used, and the form request `authorize()` returns `true` (the policy is the single ownership check).
+- Validation is not authorization: the form request's `authorize()` calls `MinerPolicy@update`, and Laravel runs it before the rules, so a non owner gets 403 and never sees validation messages (the policy is the single ownership check).
 - Mass assignment: explicit `$fillable` on both models; controllers use only `validated()`.
 - Output: Blade `{{ }}` only, never `{!! !!}`, for every miner field.
 - CSRF: `@csrf` on both forms; the pool form uses `@method('PATCH')`.
@@ -430,7 +430,7 @@ Tracer Bullet, test first: thread one real request through route, policy, model,
 
 1. Migration `create_miners_table` and `Miner` model (`$fillable`, `belongsTo`), `User::miners()`, `MinerFactory`; satisfies **AC-2**, **AC-5**
 2. Routes (`auth` group) and `MinerController@index` + `@store` with `StoreMinerRequest` (all four fields required, `ip`, worker regex, temporarily `string` for `pool_url`), minimal Blade `miners/index.blade.php` in the kit layout with `@csrf` and `{{ }}` only, paginate 25; tests AC-1, AC-2, AC-3; satisfies **AC-1**, **AC-2**, **AC-3**
-3. `MinerPolicy@update` and `MinerController@updatePool` with `UpdateMinerPoolRequest` (only `pool_url`), `Gate::authorize`, pool form per miner with `@method('PATCH')`; tests "user can change own" (without the audit asserts yet), "user cannot change another user's miner", 404; satisfies **AC-5**, **AC-7**
+3. `MinerPolicy@update` and `MinerController@updatePool` with `UpdateMinerPoolRequest` (only `pool_url`, policy in its `authorize()`), pool form per miner with `@method('PATCH')`; tests "user can change own" (without the audit asserts yet), "user cannot change another user's miner", 404; satisfies **AC-5**, **AC-7**
 4. `app/Rules/StratumUrl.php`, used by both form requests, plus the IP and worker cases; tests AC-4 and both AC-6 datasets; satisfies **AC-4**, **AC-6**
 5. `pool-updates` limiter in `AppServiceProvider::boot()` and `throttle:pool-updates` on the pool route; test AC-8; satisfies **AC-8**
 6. Migration `create_audit_logs_table`, `AuditLog` model (`UPDATED_AT = null`, `$fillable`, insert only hooks), and the transaction with `lockForUpdate` and the unchanged URL skip in `updatePool`; turn on the audit asserts, add the unchanged, rollback, and insert only tests; satisfies **AC-9**, **AC-10**, **AC-11**
@@ -470,7 +470,7 @@ Tracer Bullet, test first: thread one real request through route, policy, model,
 ## Follow-up
 
 - [x] Linked on scope rows 5 and 3.
-- [ ] Confirm or change the Assumed decisions, then tick those decision boxes and add the build milestones.
+- [x] Assumed decisions built as written, except: ownership moved into the form request (above), `StratumUrl` became an anchored regex instead of `parse_url()`, and insert only is also enforced by database triggers (migration `2026_12_08_150000`).
 - [x] Aligned with spec 0002: `auth` only, no `verified`; `/login` in the AC-1 test is the same URL as `route('login')`.
-- [ ] Part 3 README: database grant so the app user cannot update or delete `audit_logs`; trusted proxies for a correct audit IP.
-- [ ] `laravel-security` conventions are not yet in root `AGENTS.md` `## Rules` (no root `AGENTS.md` exists yet); they apply to every file and belong at root level (row 2, `/audit`).
+- [x] Part 3: SQLite has no grants, so the insert only triggers do this job; spec 0005 notes no trusted proxy is needed (nginx talks to PHP FPM directly).
+- [x] `laravel-security` conventions are in root `AGENTS.md` `## Rules` (written by `/audit`).

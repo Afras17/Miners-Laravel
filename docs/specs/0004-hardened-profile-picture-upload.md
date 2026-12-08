@@ -386,6 +386,6 @@ Tracer Bullet: first prove one thin thread (upload a real picture, store it priv
 ## Follow-up
 
 - [x] Linked on scope rows 6 and 3.
-- [ ] Confirm the Assumed decisions, then tick scope row 6's decision box.
-- [ ] Make sure spec 0005 (deploy) includes the nginx deny rule (AC-10).
+- [x] Assumed decisions accepted; scope row 6's decision box is ticked.
+- [x] Spec 0005 and Part 3 include the nginx rule: only `index.php` reaches PHP, any other `.php` is 404 (AC-10).
 - [x] `avatar_path` is added once, by this spec (cross check).

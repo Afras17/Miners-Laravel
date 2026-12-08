@@ -1,0 +1,5 @@
+# Test password literals, not secrets
+79aa79a2e4b823afa0592e66cd16fdd8462de33e:tests/Security/VulnerabilityRegressionTest.php:generic-api-key:81
+79aa79a2e4b823afa0592e66cd16fdd8462de33e:tests/Security/SecurityFixesTest.php:generic-api-key:191
+tests/Security/VulnerabilityRegressionTest.php:generic-api-key:81
+tests/Security/SecurityFixesTest.php:generic-api-key:191

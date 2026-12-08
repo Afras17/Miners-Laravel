@@ -15,7 +15,9 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('throttle:pool-updates')
         ->name('miners.pool.update');
 
-    Route::post('settings/avatar', [AvatarController::class, 'store'])->name('avatar.store');
+    Route::post('settings/avatar', [AvatarController::class, 'store'])
+        ->middleware('throttle:avatar-uploads')
+        ->name('avatar.store');
     Route::get('settings/avatar', [AvatarController::class, 'show'])->name('avatar.show');
 });
 

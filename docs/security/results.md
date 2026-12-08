@@ -8,7 +8,7 @@ Scope: the 47 items in `README.md` (OWASP ASVS 5.0 L2 / Top 10:2025). Target: `A
 
 Regression tests: `tests/Security/VulnerabilityRegressionTest.php` (6 repros, now green), `tests/Security/SecurityFixesTest.php` (the fixes' wider behaviour) and `tests/Security/HardeningProbesTest.php` (15 probes). `tests/Security` is now a testsuite in `phpunit.xml`, so plain `./vendor/bin/pest` runs it (154 passed).
 
-Tools: nuclei (13 info findings, all missing headers/cookie flags), composer audit and npm audit (0 advisories), gitleaks git history (8 commits, no leaks) and working tree (7 hits, all false positives in `vendor/`).
+Tools: nuclei (13 info findings, all missing headers/cookie flags), composer audit and npm audit (0 advisories), gitleaks git history (9 commits: 2 hits, both the test password literal `wrong-secret-123` in `tests/Security/`, listed in `.gitleaksignore`; after that, no leaks) and working tree (7 hits in `vendor/`, all false positives, plus the same 2 test literals).
 
 | # | Item | Result | Severity | Evidence | Fix | Fixed in |
 |---|---|---|---|---|---|---|
@@ -63,5 +63,6 @@ Tools: nuclei (13 info findings, all missing headers/cookie flags), composer aud
 
 ## Notes
 
-- Not in the checklist: changing the email on `/settings/profile` needs no password confirmation, and email verification is off by design, so a hijacked session can redirect password resets to the attacker. Consider `password.confirm` on the profile email change.
+- Not in the checklist, RISK-ACCEPTED: changing the email on `/settings/profile` needs no password confirmation, and email verification is off by design, so a hijacked session can redirect password resets to the attacker. The fix, if wanted, is `password.confirm` on the profile email change.
+- Hardening after this run: `POST /settings/avatar` is now limited to 10 a minute per user (`throttle:avatar-uploads`, defined beside `pool-updates`; test `rate limits avatar uploads to 10 per minute per user`). Fortify passkeys are turned off (`config/fortify.php`): they were out of scope and untested, and the login and confirm password pages no longer show the passkey buttons.
 - The live tests used one throwaway user in `database/database.sqlite` (deleted afterwards). `storage/logs/laravel.log` now holds the probe reset mails and two 500 traces from this run.
