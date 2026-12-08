@@ -15,7 +15,7 @@ You deploy MM Miners on one fresh Ubuntu 24.04 server with nginx, PHP FPM 8.4 an
 - As the owner, I want backups that survive a web server compromise, so a breach cannot also wipe or leak my history.
 
 **Acceptance criteria**:
-- **AC-1**: The README section covers web server, PHP, SSL and firewall setup for Ubuntu 24.04, in about half a page, and names: nginx sends only `public/index.php` to PHP FPM and returns 404 for every other `.php` path; the PHP 8.4 source (the `ppa:ondrej/php` package archive, since 24.04 ships 8.3; production pins 8.4 while local dev runs 8.6, both inside Laravel 13's `^8.3`); certbot with HTTP to HTTPS redirect; UFW `limit 22/tcp`, allow 80 and 443, deny everything else incoming.
+- **AC-1**: The README section covers web server, PHP, SSL and firewall setup for Ubuntu 24.04, in about half a page, and names: nginx sends only `public/index.php` to PHP FPM and returns 404 for every other `.php` path; the PHP 8.4 source (the `ppa:ondrej/php` package archive, since 24.04 ships 8.3; local dev and production both run 8.4, both inside Laravel 13's `^8.3`); certbot with HTTP to HTTPS redirect; UFW `limit 22/tcp`, allow 80 and 443, deny everything else incoming.
 - **AC-2**: It names the host hardening: a `deploy` user (SSH key only, no root login, no password login), fail2ban on SSH, unattended security upgrades.
 - **AC-3**: It states the file ownership model: code owned by `deploy`, read only to `www-data`; only `storage/`, `bootstrap/cache/` and the SQLite directory writable by `www-data`; `.env` mode `0640 deploy:www-data`.
 - **AC-4**: It states that no queue worker and no scheduler cron are needed (spec 0001: nothing is queued or scheduled).

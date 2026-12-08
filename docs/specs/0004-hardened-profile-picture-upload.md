@@ -14,7 +14,7 @@ The brief asks for a profile picture upload where "a PHP file renamed to .jpg mu
 
 Two attacks matter. A plain PHP file named `shell.jpg` (easy to catch by content). And a polyglot (a file that is a valid image and also carries PHP, for example a real JPEG with `<?php ... ?>` appended or hidden in metadata). A polyglot passes every content check, because it really is an image. So checking alone is not enough; the stored bytes must be produced by the server, and the stored file must sit somewhere no interpreter will ever run it.
 
-Constraints: the stack in spec 0001 (Laravel 13, PHP with GD (8.6 locally, 8.4 in production), intervention/image v4, private `local` disk, Pest), the `laravel-security` rules (validate content, size and dimensions; server chosen names; store outside a public, executable place), and the brief's keep it simple tone. No new environment variables or services.
+Constraints: the stack in spec 0001 (Laravel 13, PHP with GD (8.4 locally and in production), intervention/image v4, private `local` disk, Pest), the `laravel-security` rules (validate content, size and dimensions; server chosen names; store outside a public, executable place), and the brief's keep it simple tone. No new environment variables or services.
 
 ## Requirements
 

@@ -4,7 +4,7 @@
 
 The brief asks for a Laravel 11 or newer app, built in three to four hours, where a signed in user manages their own mining machines. Grading leans on security: TOTP 2FA, ownership checks, pool URL validation, a rate limited pool endpoint, an audit log of every pool change, and an upload that can never run as PHP. Two feature tests must prove ownership and the fake image case.
 
-Fixed constraints: Laravel 13 on PHP 8.6 locally (Homebrew; 8.4 in production per spec 0005), SQLite for local and tests, Pest, intervention/image v4 with GD, a custom insert only audit table, and avatars on a private disk served through a controller. There is one developer, one user role, no tenants, no scale target, and no live deployment (Part 3 is a write up only). The reviewer must be able to clone and run it with no external accounts.
+Fixed constraints: Laravel 13 on PHP 8.4 locally (Homebrew `php@8.4`; 8.6 emits framework deprecations) and in production (spec 0005), SQLite for local and tests, Pest, intervention/image v4 with GD, a custom insert only audit table, and avatars on a private disk served through a controller. There is one developer, one user role, no tenants, no scale target, and no live deployment (Part 3 is a write up only). The reviewer must be able to clone and run it with no external accounts.
 
 Left undecided, every slice would pick its own folder layout, refusal code and limits, and the Part 2 "fixed version" could drift from the real code.
 

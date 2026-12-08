@@ -6,7 +6,7 @@
 
 ## Summary
 
-You build MM Miners as one small Laravel 13 app on PHP 8.6 locally (8.4 on the production server, spec 0005), started from the official Livewire starter kit, which already gives you sign up, log in and TOTP two factor auth (a six digit code from an authenticator app). SQLite holds the data locally and in tests, Pest runs the tests, and intervention/image redraws every uploaded picture so nothing hidden inside it can survive. Everything else (miners, pool changes, the audit log, avatars) is plain Laravel controllers, form requests and one policy, kept as small as the brief allows. You were not available, so every choice below is marked **Assumed** for you to confirm or change.
+You build MM Miners as one small Laravel 13 app on PHP 8.4 locally and on the production server (spec 0005), started from the official Livewire starter kit, which already gives you sign up, log in and TOTP two factor auth (a six digit code from an authenticator app). SQLite holds the data locally and in tests, Pest runs the tests, and intervention/image redraws every uploaded picture so nothing hidden inside it can survive. Everything else (miners, pool changes, the audit log, avatars) is plain Laravel controllers, form requests and one policy, kept as small as the brief allows. You were not available, so every choice below is marked **Assumed** for you to confirm or change.
 
 ## Decision
 
@@ -21,7 +21,7 @@ You use the starter kit only for what it ships (auth, 2FA, settings pages, layou
 | Layer | Choice | Reason |
 |---|---|---|
 | Pattern | One monolith, no API layer, server rendered | A three to four hour take home with one user type needs nothing more. |
-| Language | PHP 8.6 locally via Homebrew (`php`, the installed 8.6.0); PHP 8.4 in production from `ppa:ondrej/php` (spec 0005) | Both satisfy Laravel 13's `^8.3`; Homebrew `php` has GD built in. |
+| Language | PHP 8.4 locally via Homebrew `php@8.4` (8.6 emits framework deprecations); PHP 8.4 in production from `ppa:ondrej/php` (spec 0005) | Both satisfy Laravel 13's `^8.3`; Homebrew `php` has GD built in. |
 | Framework | Laravel 13 | Current release; Laravel 11 lost security support in Q1 2026, so you state this in the README as why "11 or newer" became 13. |
 | Starter kit | Official Livewire starter kit (Livewire 4 + Flux free components + Tailwind), Laravel's own auth, not WorkOS | Ships Fortify login, register and TOTP 2FA with recovery codes; no third party account needed. |
 | Auth and 2FA | laravel/fortify as the kit configures it, `Features::twoFactorAuthentication(['confirm' => true, 'confirmPassword' => true])` | Proven library; never roll your own auth. |
@@ -86,7 +86,7 @@ Nothing else is rate limited; the brief names only the pool endpoint.
 - Livewire, Flux and Vite add a Node build step just to render the layout; feature tests fail with a missing Vite manifest until you run `npm run build` once.
 - SQLite differs from a production database (looser types, single writer). Fine here, but the README should say production would use MySQL or Postgres.
 - `$request->ip()` is only correct behind a proxy once trusted proxies are configured; note this in the Part 3 README.
-- GD needs the PHP `gd` extension; Homebrew `php` 8.6 has it; on the server it is the `php8.4-gd` package (spec 0005).
+- GD needs the PHP `gd` extension; Homebrew `php@8.4` has it; on the server it is the `php8.4-gd` package (spec 0005).
 
 **Neutral**:
 - The intervention/image v4 API differs from v3 (`ImageManager::usingDriver(Driver::class)->decode(...)`, `encodeUsingFormat(Format::JPEG, quality: 85)` per `docs/brief/research.md`); check the exact calls against the installed version when you build.

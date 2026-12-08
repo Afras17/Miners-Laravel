@@ -2,7 +2,7 @@
 
 ## Context
 
-Part 3 of the brief asks for half a page on deploying this Laravel app to a fresh Ubuntu server (web server, PHP, SSL, firewall) and on backups that someone with access to the web server cannot read or delete. Spec 0001 fixes the stack: Laravel 13 (PHP 8.6 locally; this spec pins production to PHP 8.4), SQLite, avatars on the private local disk, no queue, no scheduler, and no real deployment (the README is the deliverable).
+Part 3 of the brief asks for half a page on deploying this Laravel app to a fresh Ubuntu server (web server, PHP, SSL, firewall) and on backups that someone with access to the web server cannot read or delete. Spec 0001 fixes the stack: Laravel 13 (PHP 8.4 locally and in production), SQLite, avatars on the private local disk, no queue, no scheduler, and no real deployment (the README is the deliverable).
 
 The hard part is the threat model. "Access to the web server" most plausibly means code execution as `www-data` through an app bug, and at worst root. Anything the backup job can do with the credentials on the box, the attacker can do too. So the box must not hold a way to read past backups (decryption keys, download rights) or to destroy them (delete rights, or storage the box can overwrite). Data also has a quirk: Fortify encrypts each user's TOTP secret with `APP_KEY`, so a restore without the matching `.env` silently breaks 2FA.
 
