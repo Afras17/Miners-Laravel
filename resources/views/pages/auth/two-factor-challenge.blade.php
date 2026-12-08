@@ -88,12 +88,10 @@
                     </flux:button>
                 </div>
 
-                <div class="mt-5 space-x-0.5 text-sm leading-5 text-center">
-                    <span class="opacity-50">{{ __('or you can') }}</span>
-                    <div class="inline font-medium underline cursor-pointer opacity-80">
-                        <span x-show="!showRecoveryInput" @click="toggleInput()">{{ __('login using a recovery code') }}</span>
-                        <span x-show="showRecoveryInput" @click="toggleInput()">{{ __('login using an authentication code') }}</span>
-                    </div>
+                <div class="mt-6 border-t border-line pt-5 text-center text-[13px] leading-5">
+                    <span class="text-zinc-500 dark:text-zinc-400">{{ __('or you can') }}</span>
+                    <button type="button" x-show="!showRecoveryInput" @click="toggleInput()" class="rounded font-medium text-accent-content underline-offset-4 hover:underline">{{ __('login using a recovery code') }}</button>
+                    <button type="button" x-show="showRecoveryInput" @click="toggleInput()" class="rounded font-medium text-accent-content underline-offset-4 hover:underline">{{ __('login using an authentication code') }}</button>
                 </div>
             </form>
         </div>

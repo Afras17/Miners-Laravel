@@ -3,15 +3,19 @@
     <head>
         @include('partials.head')
     </head>
-    <body class="min-h-screen bg-white antialiased dark:bg-linear-to-b dark:from-neutral-950 dark:to-neutral-900">
-        <div class="bg-background flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
-            <div class="flex w-full max-w-sm flex-col gap-2">
-                <a href="{{ route('home') }}" class="flex flex-col items-center gap-2 font-medium" wire:navigate>
-                    <span class="flex h-9 w-9 mb-1 items-center justify-center rounded-md">
-                        <x-app-logo-icon class="size-9 fill-current text-black dark:text-white" />
-                    </span>
-                    <span class="sr-only">{{ config('app.name', 'Laravel') }}</span>
-                </a>
+    <body class="relative min-h-screen bg-canvas text-zinc-900 antialiased dark:text-zinc-100">
+        <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[36rem] mm-glow"></div>
+        <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[36rem] mm-grid opacity-60"></div>
+
+        <div class="flex min-h-svh flex-col items-center justify-center gap-8 p-6 md:p-10">
+            <a href="{{ route('home') }}" class="flex flex-col items-center gap-3 rounded-lg font-medium" wire:navigate>
+                <span class="flex size-11 items-center justify-center rounded-xl bg-linear-to-b from-accent to-[#3f3fb0] shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_8px_24px_-6px_var(--color-glow)]">
+                    <x-app-logo-icon class="size-6 fill-current text-white" />
+                </span>
+                <span class="text-sm font-semibold tracking-tight text-zinc-700 dark:text-zinc-300">{{ config('app.name', 'Laravel') }}</span>
+            </a>
+
+            <div class="mm-card mm-glass w-full max-w-[400px] rounded-xl p-6 shadow-(--shadow-pop) sm:p-8">
                 <div class="flex flex-col gap-6">
                     {{ $slot }}
                 </div>
