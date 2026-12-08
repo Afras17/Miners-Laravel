@@ -37,7 +37,7 @@ Both methods trust the request completely: who is asking, which record, what the
 
 ## Fixed version
 
-This is the code in `app/` now (specs 0003 and 0004), trimmed of comments and `@var` lines. Routes sit in the `auth` group; the pool route also has `throttle:pool-updates`.
+This is the code in `app/` now (specs 0003 and 0004), trimmed of comments and `@var` lines. Routes sit in the `auth` group; the pool route has `throttle:pool-updates` and the upload route `throttle:avatar-uploads` (both 10 a minute per user).
 
 ```php
 // routes/web.php
@@ -45,7 +45,9 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('miners/{miner}/pool', [MinerController::class, 'updatePool'])
         ->middleware('throttle:pool-updates')
         ->name('miners.pool.update');
-    Route::post('settings/avatar', [AvatarController::class, 'store'])->name('avatar.store');
+    Route::post('settings/avatar', [AvatarController::class, 'store'])
+        ->middleware('throttle:avatar-uploads')
+        ->name('avatar.store');
     Route::get('settings/avatar', [AvatarController::class, 'show'])->name('avatar.show');
 });
 
